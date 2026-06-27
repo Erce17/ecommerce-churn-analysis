@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Churn Analizi — Ahmet Erce Kıyar</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Syne:wght@700;800&display=swap');
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #ffffff;
+      --surface:   #f5f6fa;
+      --border:    #e2e4ec;
+      --accent:    #e84b4b;
+      --accent2:   #f97316;
+      --text:      #111827;
+      --muted:     #6b7280;
+      --success:   #16a34a;
+      --warning:   #ca8a04;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg:        #0f1117;
+        --surface:   #181c27;
+        --border:    #252a38;
+        --accent:    #e84b4b;
+        --accent2:   #f97316;
+        --text:      #e8eaf0;
+        --muted:     #7c8299;
+        --success:   #22c55e;
+        --warning:   #facc15;
+      }
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      font-size: 15px;
+      line-height: 1.65;
+      min-height: 100vh;
+    }
+
+    /* ── HERO ── */
+    .hero {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 96px 24px 72px;
+    }
+
+    .eyebrow {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(2rem, 5vw, 3.4rem);
+      font-weight: 800;
+      line-height: 1.1;
+      margin-bottom: 24px;
+    }
+
+    h1 em {
+      font-style: normal;
+      color: var(--accent);
+    }
+
+    .lead {
+      font-size: 16px;
+      color: var(--muted);
+      max-width: 560px;
+      margin-bottom: 32px;
+    }
+
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 36px;
+    }
+
+    .tag {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .btns {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 20px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 500;
+      text-decoration: none;
+      transition: opacity .15s;
+    }
+    .btn:hover { opacity: .8; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-ghost   { background: var(--surface); border: 1px solid var(--border); color: var(--text); }
+
+    /* ── STATS BAR ── */
+    .stats-bar {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .stats-inner {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 0 24px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    .stat {
+      padding: 28px 0;
+      border-right: 1px solid var(--border);
+    }
+    .stat:last-child { border-right: none; }
+    .stat-num {
+      font-family: 'Syne', sans-serif;
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--accent);
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+    .stat-label {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* ── SECTION ── */
+    section {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 64px 24px;
+      border-bottom: 1px solid var(--border);
+    }
+    section:last-of-type { border-bottom: none; }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 12px;
+    }
+
+    h2 {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-bottom: 28px;
+    }
+
+    /* ── SEGMENT CARDS ── */
+    .segment-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    .seg-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 24px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .seg-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+    }
+    .seg-card.risk-high::before  { background: var(--accent); }
+    .seg-card.risk-low::before   { background: var(--warning); }
+    .seg-card.risk-mid::before   { background: var(--accent2); }
+    .seg-card.risk-active::before{ background: var(--success); }
+
+    .seg-title {
+      font-weight: 600;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .seg-badge {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-weight: 600;
+    }
+    .risk-high  .seg-badge { background: rgba(232,75,75,.15);  color: var(--accent); }
+    .risk-low   .seg-badge { background: rgba(250,204,21,.12); color: var(--warning); }
+    .risk-mid   .seg-badge { background: rgba(249,115,22,.12); color: var(--accent2); }
+    .risk-active .seg-badge { background: rgba(34,197,94,.12); color: var(--success); }
+
+    .seg-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .seg-row:last-child { border-bottom: none; }
+    .seg-row-label { color: var(--muted); }
+    .seg-row-val   { font-weight: 500; }
+
+    /* ── CHURN BAR ── */
+    .churn-bar-wrap { margin-top: 4px; }
+    .churn-bar-track {
+      height: 6px;
+      background: var(--border);
+      border-radius: 99px;
+      margin-top: 8px;
+      overflow: hidden;
+    }
+    .churn-bar-fill {
+      height: 100%;
+      border-radius: 99px;
+      background: var(--accent);
+    }
+    .risk-low   .churn-bar-fill { background: var(--warning); }
+    .risk-mid   .churn-bar-fill { background: var(--accent2); }
+    .risk-active .churn-bar-fill { background: var(--success); }
+
+    /* ── BEHAVIOUR TABLE ── */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    thead th {
+      background: var(--surface);
+      padding: 12px 16px;
+      text-align: left;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+    }
+
+    tbody tr { border-bottom: 1px solid var(--border); }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: var(--surface); }
+
+    td {
+      padding: 12px 16px;
+    }
+
+    .td-label { color: var(--muted); }
+    .td-pos   { color: var(--accent); font-weight: 500; }
+    .td-neg   { color: var(--success); font-weight: 500; }
+
+    /* ── FINDINGS ── */
+    .finding-list {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .finding {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 0 8px 8px 0;
+      padding: 20px;
+    }
+
+    .finding-title {
+      font-weight: 600;
+      margin-bottom: 6px;
+      font-size: 14px;
+    }
+
+    .finding-body {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    /* ── PIPELINE ── */
+    .pipeline {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+
+    .pipe-step {
+      display: grid;
+      grid-template-columns: 48px 1fr;
+      gap: 16px;
+      padding-bottom: 28px;
+      position: relative;
+    }
+
+    .pipe-step:last-child { padding-bottom: 0; }
+
+    .pipe-step::after {
+      content: '';
+      position: absolute;
+      left: 23px;
+      top: 40px;
+      bottom: 0;
+      width: 2px;
+      background: var(--border);
+    }
+    .pipe-step:last-child::after { display: none; }
+
+    .pipe-num {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: var(--surface);
+      border: 2px solid var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 14px;
+      color: var(--accent);
+      flex-shrink: 0;
+      position: relative;
+      z-index: 1;
+    }
+
+    .pipe-content { padding-top: 10px; }
+    .pipe-title   { font-weight: 600; margin-bottom: 4px; }
+    .pipe-desc    { font-size: 13px; color: var(--muted); }
+
+    .pipe-tools {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .pipe-tool {
+      font-size: 11px;
+      padding: 2px 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      color: var(--muted);
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      text-align: center;
+      padding: 40px 24px;
+      font-size: 13px;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+    }
+
+    footer a { color: var(--muted); text-decoration: underline; }
+    footer a:hover { color: var(--text); }
+
+    @media (max-width: 600px) {
+      .stats-inner { grid-template-columns: repeat(2, 1fr); }
+      .segment-grid { grid-template-columns: 1fr; }
+      .stat { border-right: none; border-bottom: 1px solid var(--border); }
+      .stat:last-child { border-bottom: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- HERO -->
+<div class="hero">
+  <p class="eyebrow">Veri Analizi Projesi — 2025</p>
+  <h1>E-Ticarette<br/><em>Churn Analizi</em><br/>ve Risk Tahmini</h1>
+  <p class="lead">
+    112.610 müşteri kaydı içeren gerçek bir e-ticaret platformu verisi üzerinde
+    ETL, SQL sorgulama ve RFM segmentasyonu uygulanarak müşteri churn riski analiz edildi.
+  </p>
+  <div class="tags">
+    <span class="tag">Python</span>
+    <span class="tag">SQLite</span>
+    <span class="tag">Pandas</span>
+    <span class="tag">Matplotlib</span>
+    <span class="tag">Seaborn</span>
+    <span class="tag">ETL</span>
+    <span class="tag">RFM</span>
+    <span class="tag">SQLAlchemy</span>
+  </div>
+  <div class="btns">
+    <a href="reports/churn_analiz_raporu.pdf" class="btn btn-primary">📄 Raporu Oku</a>
+    <a href="https://github.com/KULLANICI_ADIN/ecommerce-churn-analysis" class="btn btn-ghost">⌥ GitHub'da Gör</a>
+  </div>
+</div>
+
+<!-- STATS BAR -->
+<div class="stats-bar">
+  <div class="stats-inner">
+    <div class="stat">
+      <div class="stat-num">112K</div>
+      <div class="stat-label">Müşteri kaydı</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">%32</div>
+      <div class="stat-label">Genel churn oranı</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">4</div>
+      <div class="stat-label">Risk segmenti</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">%61,6</div>
+      <div class="stat-label">Yüksek risk churn oranı</div>
+    </div>
+  </div>
+</div>
+
+<!-- RFM SEGMENTS -->
+<section>
+  <p class="section-label">RFM Segmentasyonu</p>
+  <h2>Müşteri Risk Segmentleri</h2>
+  <div class="segment-grid">
+
+    <div class="seg-card risk-high">
+      <div class="seg-title">
+        Yüksek Risk
+        <span class="seg-badge">Öncelik 1</span>
+      </div>
+      <div class="seg-row">
+        <span class="seg-row-label">Müşteri sayısı</span>
+        <span class="seg-row-val">34.141</span>
+      </div>
+      <div class="seg-row">
+        <span class="seg-row-label">Ort. harcama</span>
+        <span class="seg-row-val">256,55 CU</span>
+      </div>
+      <div class="seg-row">
+        <span class="seg-row-label">Churn oranı</span>
+        <span class="seg-row-val">%61,64</span>
+      </div>
+      <div class="churn-bar-wrap">
+        <div class="churn-bar-track">
+          <div class="churn-bar-fill" style="width:61.64%"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="seg-card risk-active">
+      <div class="seg-title">
+        Aktif
+        <span class="seg-badge">Sağlıklı</span>
+      </div>
+      <div class="seg-row">
+        <span class="seg-row-label">Müşteri sayısı</span>
+        <span class="seg-row-val">42.182</span>
+      </div>
+      <div class="seg-row">
+        <span class="seg-row-label">Ort. harcama</span>
+        <span class="seg-row-val">251,89 CU</span>
+      </div>
+      <div class="seg-row">
+        <span class="seg-row-label">Churn oranı</span>
+        <span class="seg-row-val">%11,96</span>
+      </div>
+      <div class="churn-bar-wrap">
+        <div class="churn-bar-track">
+          <div class="churn-bar-fill" style="width:11.96%"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="seg-card risk-low">
+      <div class="seg-title">
+        Düşük Risk
+        <span class="seg-badge">Öncelik 2</span>
+      </div>
+      <div class="seg-row">
+        <span class="seg-row-label">Müşteri sayısı</span>
+        <span class="seg-row-val">34.913</span>
+      </div>
+      <div class="seg-row">
+        <span class="seg-row-label">Ort. harcama</span>
+        <span class="seg-row-val">240,00 CU</span>
+      </div>
+      <div class="seg-row">
+        <span class="seg-row-label">Churn oranı</span>
+        <span class="seg-row-val">%27,92</span>
+      </div>
+      <div class="churn-bar-wrap">
+        <div class="churn-bar-track">
+          <div class="churn-bar-fill" style="width:27.92%"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="seg-card risk-mid">
+      <div class="seg-title">
+        Orta Risk
+        <span class="seg-badge">İzlemede</span>
+      </div>
+      <div class="seg-row">
+        <span class="seg-row-label">Müşteri sayısı</span>
+        <span class="seg-row-val">1.374</span>
+      </div>
+      <div class="seg-row">
+        <span class="seg-row-label">Ort. harcama</span>
+        <span class="seg-row-val">102,13 CU</span>
+      </div>
+      <div class="seg-row">
+        <span class="seg-row-label">Churn oranı</span>
+        <span class="seg-row-val">%21,18</span>
+      </div>
+      <div class="churn-bar-wrap">
+        <div class="churn-bar-track">
+          <div class="churn-bar-fill" style="width:21.18%"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- BEHAVIOUR -->
+<section>
+  <p class="section-label">Davranışsal Karşılaştırma</p>
+  <h2>Aktif vs Churn Müşteri</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Metrik</th>
+          <th>Aktif</th>
+          <th>Churn</th>
+          <th>Fark</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Son session (gün)</td>
+          <td>37,8</td>
+          <td>71,9</td>
+          <td class="td-pos">+34,1 gün</td>
+        </tr>
+        <tr>
+          <td>Son satın alma (gün)</td>
+          <td>36,5</td>
+          <td>71,4</td>
+          <td class="td-pos">+34,9 gün</td>
+        </tr>
+        <tr>
+          <td>Ort. session sayısı</td>
+          <td>24,5</td>
+          <td>33,2</td>
+          <td class="td-pos">+8,7</td>
+        </tr>
+        <tr>
+          <td>Ort. satın alma sayısı</td>
+          <td>10,1</td>
+          <td>15,5</td>
+          <td class="td-pos">+5,4</td>
+        </tr>
+        <tr>
+          <td>Ort. harcama (CU)</td>
+          <td>235,84</td>
+          <td>273,07</td>
+          <td class="td-pos">+37,23</td>
+        </tr>
+        <tr>
+          <td>Müşteri değeri (CU)</td>
+          <td>141,66</td>
+          <td>49,52</td>
+          <td class="td-neg">−92,14</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- KEY FINDINGS -->
+<section>
+  <p class="section-label">Temel Bulgular</p>
+  <h2>Analizden Öne Çıkanlar</h2>
+  <div class="finding-list">
+    <div class="finding">
+      <div class="finding-title">Churn bir harcama problemi değil, bağlılık problemidir</div>
+      <div class="finding-body">
+        Churn eden müşterilerin ortalama harcaması (273 CU) aktif müşterilerin
+        ortalamasını (236 CU) geçmektedir. Ancak müşteri değeri 49 CU ile aktif
+        müşterilerin (142 CU) çok gerisinde kalmaktadır. Churn, satın alma
+        kapasitesiyle değil platforma olan aktif bağlılıktan kopuşla ilişkilidir.
+      </div>
+    </div>
+    <div class="finding">
+      <div class="finding-title">En sık alışveriş yapan segment en yüksek churn riskini taşıyor</div>
+      <div class="finding-body">
+        15–30 adet ortalama satın alma yapan Yüksek sıklık segmentinde churn
+        oranı %51,37'ye ulaşmaktadır. Platformu yoğun kullanan müşterilerin
+        zamanla doygunluk yaşadığı ya da rakip alternatiflere yöneldiği
+        değerlendirilmektedir.
+      </div>
+    </div>
+    <div class="finding">
+      <div class="finding-title">Harcama arttıkça churn riski de artıyor</div>
+      <div class="finding-body">
+        500+ CU harcama yapan Premium segment %37,08 ile en yüksek churn oranına
+        sahip harcama grubudur. Premium müşterilerin beklenti eşiği yüksek
+        olduğundan tek bir olumsuz deneyim churn'e dönüşebilmektedir.
+      </div>
+    </div>
+    <div class="finding">
+      <div class="finding-title">Yüksek Risk segmenti hem değerli hem kritik</div>
+      <div class="finding-body">
+        34.141 müşterilik Yüksek Risk segmenti ortalama 256,55 CU harcamayla
+        platformun en değerli müşteri gruplarından birini oluşturmaktadır.
+        %61,64 churn oranıyla aynı zamanda en acil retention hedefidir.
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PIPELINE -->
+<section>
+  <p class="section-label">Teknik Süreç</p>
+  <h2>Analitik Pipeline</h2>
+  <div class="pipeline">
+    <div class="pipe-step">
+      <div class="pipe-num">1</div>
+      <div class="pipe-content">
+        <div class="pipe-title">Extract — Ham Veriyi Yükle</div>
+        <div class="pipe-desc">
+          REES46 platformunun 112.610 müşteri × 276 değişken içeren
+          gerçek session verisi CSV formatında okundu.
+        </div>
+        <div class="pipe-tools">
+          <span class="pipe-tool">Pandas</span>
+          <span class="pipe-tool">Pathlib</span>
+        </div>
+      </div>
+    </div>
+    <div class="pipe-step">
+      <div class="pipe-num">2</div>
+      <div class="pipe-content">
+        <div class="pipe-title">Transform — Değişken Seçimi ve Temizleme</div>
+        <div class="pipe-desc">
+          276 değişkenden RFM kategorilerini temsil eden 24 anlamlı değişken
+          seçildi. _mean agregat sütunları tercih edildi.
+        </div>
+        <div class="pipe-tools">
+          <span class="pipe-tool">Pandas</span>
+          <span class="pipe-tool">NumPy</span>
+        </div>
+      </div>
+    </div>
+    <div class="pipe-step">
+      <div class="pipe-num">3</div>
+      <div class="pipe-content">
+        <div class="pipe-title">Load — SQLite Veritabanına Aktar</div>
+        <div class="pipe-desc">
+          Temizlenen veri SQLAlchemy ile SQLite veritabanına (churn.db)
+          yüklendi. Tüm SQL sorguları bu veritabanı üzerinden çalıştırıldı.
+        </div>
+        <div class="pipe-tools">
+          <span class="pipe-tool">SQLAlchemy</span>
+          <span class="pipe-tool">SQLite</span>
+        </div>
+      </div>
+    </div>
+    <div class="pipe-step">
+      <div class="pipe-num">4</div>
+      <div class="pipe-content">
+        <div class="pipe-title">SQL Analizi — İş Sorularını Yanıtla</div>
+        <div class="pipe-desc">
+          Churn dağılımı, davranış karşılaştırması, sıklık ve harcama
+          segmentasyonu ile RFM risk skorlaması CTE yapısıyla hesaplandı.
+        </div>
+        <div class="pipe-tools">
+          <span class="pipe-tool">SQLite</span>
+          <span class="pipe-tool">CTE</span>
+          <span class="pipe-tool">Window Functions</span>
+        </div>
+      </div>
+    </div>
+    <div class="pipe-step">
+      <div class="pipe-num">5</div>
+      <div class="pipe-content">
+        <div class="pipe-title">Görselleştirme — Karar Destek Görselleri</div>
+        <div class="pipe-desc">
+          5 analiz grafiği üretildi. Referans çizgileri ve çift eksen
+          kullanılarak her grafik belirli bir iş sorusuna yanıt verecek
+          biçimde tasarlandı.
+        </div>
+        <div class="pipe-tools">
+          <span class="pipe-tool">Matplotlib</span>
+          <span class="pipe-tool">Seaborn</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  Ahmet Erce Kıyar ·
+  <a href="https://github.com/KULLANICI_ADIN/ecommerce-churn-analysis">GitHub</a> ·
+  <a href="reports/churn_analiz_raporu.pdf">Rapor (PDF)</a>
+</footer>
+
+</body>
+</html>
